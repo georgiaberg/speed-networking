@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Round Caller — Speed Networking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f7f6f1; --card:#ffffff; --ink:#1b2230; --muted:#707784;
+    --line:#e6e3da; --teal:#178a6e; --teal-soft:#e7f3ef; --clay:#c2693a;
+    --clay-soft:#f6ece4; --shadow:0 1px 2px rgba(27,34,48,.06),0 4px 14px rgba(27,34,48,.05);
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Inter,system-ui,sans-serif; background:var(--paper); color:var(--ink);
+    -webkit-font-smoothing:antialiased; line-height:1.45; padding:0 16px 80px;
+  }
+  .wrap{max-width:1040px;margin:0 auto}
+  h1,h2,h3{font-family:"Space Grotesk",sans-serif;font-weight:600;letter-spacing:-.01em;margin:0}
+  button{font-family:Inter,sans-serif;cursor:pointer;border:none;background:none}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+  /* header */
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:22px 0 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand h1{font-size:21px}
+  .brand .tag{font-family:"Space Mono",monospace;font-size:11px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.12em}
+  .stat-row{display:flex;gap:18px;font-family:"Space Mono",monospace;font-size:12px;color:var(--muted)}
+  .stat-row b{color:var(--ink);font-weight:700}
+
+  /* setup */
+  .setup{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    box-shadow:var(--shadow);padding:26px;margin-top:40px}
+  .setup h2{font-size:24px;margin-bottom:6px}
+  .setup p{color:var(--muted);margin:0 0 18px;max-width:52ch}
+  textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;font-family:Inter,sans-serif;font-size:15px;resize:vertical;color:var(--ink)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:8px}
+
+  /* buttons */
+  .btn{background:var(--ink);color:#fff;border-radius:10px;padding:11px 18px;font-weight:600;
+    font-size:14.5px;display:inline-flex;align-items:center;gap:8px;transition:transform .08s,opacity .15s}
+  .btn:hover{opacity:.9}.btn:active{transform:translateY(1px)}
+  .btn.teal{background:var(--teal)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{background:#faf9f5;opacity:1}
+  .btn.sm{padding:7px 12px;font-size:13px;border-radius:8px}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+  /* roster */
+  .panel{margin-top:20px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+  .panel-head h3{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600}
+  .roster{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:6px 10px 6px 12px;font-size:14px;font-weight:500;box-shadow:var(--shadow)}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--teal)}
+  .chip.away{opacity:.5}
+  .chip.away .dot{background:var(--muted)}
+  .chip .met{font-family:"Space Mono",monospace;font-size:11px;color:var(--muted)}
+  .chip button{font-size:13px;color:var(--muted);padding:0 2px;line-height:1}
+  .chip button:hover{color:var(--ink)}
+  .add-inline{display:inline-flex;gap:6px;align-items:center}
+  .add-inline input{border:1px dashed var(--line);border-radius:999px;padding:7px 12px;font-size:14px;width:140px}
+
+  /* round */
+  .round-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin:30px 0 4px;flex-wrap:wrap}
+  .round-head h2{font-size:19px;display:flex;align-items:baseline;gap:10px}
+  .round-no{font-family:"Space Mono",monospace;font-size:13px;background:var(--ink);color:#fff;
+    padding:3px 9px;border-radius:7px;font-weight:700}
+  .round-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .edit-note{font-size:12.5px;color:var(--muted);margin:6px 0 14px}
+  .edit-note b{color:var(--teal)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .gcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--teal);
+    border-radius:12px;padding:14px 14px 12px;box-shadow:var(--shadow);position:relative;transition:border-color .15s}
+  .gcard.repeat{border-left-color:var(--clay)}
+  .gcard.trio{}
+  .gcard .ghead{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .gcard .gnum{font-family:"Space Mono",monospace;font-size:11px;color:var(--muted);letter-spacing:.08em}
+  .badge{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+    padding:2px 7px;border-radius:6px}
+  .badge.trio{background:var(--teal-soft);color:var(--teal)}
+  .badge.rep{background:var(--clay-soft);color:var(--clay)}
+  .members{display:flex;flex-direction:column;gap:6px}
+  .member{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:#fbfaf6;border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+    font-weight:600;font-size:15px;cursor:pointer;transition:background .12s,box-shadow .12s}
+  .member:hover{background:#f3f1ea}
+  .member.selected{background:var(--teal);color:#fff;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+  .member .x{font-size:13px;color:var(--muted);font-weight:400}
+  .member.selected .x{color:#fff}
+  .drop{border:1.5px dashed var(--line);border-radius:12px;min-height:80px;display:flex;
+    align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;
+    padding:14px;transition:border-color .15s,background .15s}
+  .drop.active{border-color:var(--teal);background:var(--teal-soft);color:var(--teal)}
+
+  .tray{margin-top:16px;background:#fbfaf6;border:1px dashed var(--line);border-radius:12px;padding:14px}
+  .tray h3{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:9px}
+  .tray .members{flex-direction:row;flex-wrap:wrap}
+  .tray .member{cursor:pointer}
+
+  .empty{color:var(--muted);font-size:14px;padding:40px 0;text-align:center}
+  .footer-tools{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
+    display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .footer-tools .sp{flex:1}
+  .save-state{font-family:"Space Mono",monospace;font-size:11px;color:var(--muted)}
+
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;
+    box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* in-app confirm (native confirm() is blocked in the sandbox) */
+  .overlay{position:fixed;inset:0;background:rgba(27,34,48,.35);display:flex;align-items:center;
+    justify-content:center;z-index:60;padding:20px;opacity:0;pointer-events:none;transition:.15s}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .modal{background:var(--card);border-radius:14px;box-shadow:0 12px 40px rgba(27,34,48,.25);
+    padding:22px;max-width:360px;width:100%}
+  .modal p{margin:0 0 18px;font-size:15px}
+  .modal .row{display:flex;gap:8px;justify-content:flex-end}
+
+  /* empty group slot */
+  .gcard.empty-slot{border-left-color:var(--line);border-left-style:dashed;background:#fbfaf6}
+  .gcard.empty-slot.droppable{border-left-color:var(--teal);background:var(--teal-soft);cursor:copy}
+  .slot-hint{color:var(--muted);font-size:13px;padding:6px 0 2px}
+  .ghead button.badge{cursor:pointer;border:none}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  @media (max-width:560px){.brand{flex-direction:column;gap:2px}.stat-row{margin-top:8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <h1>Round Caller</h1>
+      <span class="tag">speed networking</span>
+    </div>
+    <div class="stat-row" id="stats" style="display:none">
+      <span><b id="s-here">0</b> here</span>
+      <span><b id="s-conn">0</b>/<span id="s-total">0</span> pairs met</span>
+      <span>round <b id="s-round">1</b></span>
+    </div>
+  </header>
+
+  <!-- SETUP -->
+  <section class="setup" id="setup">
+    <h2>Who's in the room?</h2>
+    <p>Drop in everyone you've got so far — one name per line, or comma-separated. You can add late arrivals and pull people out at any time once you start.</p>
+    <textarea id="names" placeholder="Alice&#10;Bob&#10;Carla&#10;Daman&#10;..."></textarea>
+    <div class="hint">People who join later won't be penalized — they'll just start meeting whoever they haven't yet.</div>
+    <div style="margin-top:16px"><button class="btn teal" id="start">Start the event →</button></div>
+  </section>
+
+  <!-- LIVE -->
+  <section id="live" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Roster <span class="save-state" id="awaynote"></span></h3>
+      </div>
+      <div class="roster" id="roster"></div>
+    </div>
+
+    <div class="round-head">
+      <h2><span class="round-no" id="rno">Round 1</span> <span id="rtitle">Pairings</span></h2>
+      <div class="round-actions">
+        <button class="btn ghost sm" id="regen">↻ Reshuffle</button>
+        <button class="btn ghost sm" id="undo">↶ Undo last round</button>
+        <button class="btn teal" id="next">Lock in &amp; next round →</button>
+      </div>
+    </div>
+    <div class="edit-note">
+      Tap a name to pick them up, then tap another card to move them — that's how you do
+      <b>"Steve joined Alice &amp; Bob's group"</b>. Tap the × to pull someone out.
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div id="tray-wrap"></div>
+
+    <div class="footer-tools">
+      <button class="btn ghost sm" id="newgroup">+ New empty group</button>
+      <span class="sp"></span>
+      <span class="save-state" id="savestate"></span>
+      <button class="btn ghost sm" id="reset">Reset event</button>
+    </div>
+  </section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ---------------- state ---------------- */
+const SEP = "\u0001";
+let state = {
+  people: {},          // name -> { present:bool }
+  history: [],          // array of rounds; each round = array of groups (array of names)
+  current: null,        // current uncommitted round = array of groups, or null
+  round: 1
+};
+let metSet = new Set(); // derived: pair keys that have met
+let selected = null;    // name currently "picked up" for moving
+
+/* ---------------- persistence (autosave if available) ---------------- */
+const KEY = "round-caller-state";
+let canPersist = (typeof window !== "undefined" && window.storage && typeof window.storage.set === "function");
+async function save(){
+  if(!canPersist) { setSaveNote("not saved (open in Claude to autosave)"); return; }
+  try { await window.storage.set(KEY, JSON.stringify(state)); setSaveNote("saved"); }
+  catch(e){ setSaveNote("save failed"); }
+}
+async function load(){
+  if(!canPersist) return false;
+  try {
+    const r = await window.storage.get(KEY);
+    if(r && r.value){ state = JSON.parse(r.value); return true; }
+  } catch(e){}
+  return false;
+}
+function setSaveNote(t){ const el=document.getElementById("savestate"); if(el) el.textContent = t; }
+
+/* ---------------- helpers ---------------- */
+const pairKey = (a,b)=> [a,b].sort().join(SEP);
+const shuffle = arr => { for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];} return arr; };
+const present = ()=> Object.keys(state.people).filter(n=>state.people[n].present);
+function rebuildMet(){
+  metSet = new Set();
+  for(const round of state.history)
+    for(const g of round)
+      for(let i=0;i<g.length;i++)
+        for(let j=i+1;j<g.length;j++)
+          metSet.add(pairKey(g[i],g[j]));
+}
+const haveMet = (a,b)=> metSet.has(pairKey(a,b));
+function metCount(name){ // distinct people this person has talked to
+  let c=0;
+  for(const other of Object.keys(state.people))
+    if(other!==name && haveMet(name,other)) c++;
+  return c;
+}
+function repeatsIn(group){
+  let r=0;
+  for(let i=0;i<group.length;i++)
+    for(let j=i+1;j<group.length;j++)
+      if(haveMet(group[i],group[j])) r++;
+  return r;
+}
+
+/* ---------------- matching ---------------- */
+function generate(){
+  const pool0 = present();
+  if(pool0.length<2){ state.current = pool0.length? [[pool0[0]]] : []; return; }
+  let best=null, bestRep=Infinity;
+  const tries = 600;
+  for(let k=0;k<tries;k++){
+    const pool = shuffle([...pool0]);
+    const groups=[]; let rep=0;
+    if(pool.length%2===1){            // odd -> one trio
+      const trio = pool.splice(0,3);
+      rep += repeatsIn(trio);
+      groups.push(trio);
+    }
+    while(pool.length){
+      const a = pool.pop();
+      let idx = pool.findIndex(b=>!haveMet(a,b));
+      if(idx===-1){ idx=0; rep++; }   // forced repeat
+      const b = pool.splice(idx,1)[0];
+      groups.push([a,b]);
+    }
+    if(rep<bestRep){ bestRep=rep; best=groups; if(rep===0) break; }
+  }
+  state.current = best;
+  selected = null;
+}
+
+/* ---------------- live-round editing ---------------- */
+function pickUp(name){
+  selected = (selected===name) ? null : name;
+  render();
+}
+function removeFromCurrent(name){
+  if(!state.current) return;
+  for(const g of state.current){
+    const i=g.indexOf(name);
+    if(i>=0){ g.splice(i,1); break; }
+  }
+  // ensure name lands in tray group [name] so it's not lost
+  ensureTray(name);
+  pruneEmpty();
+  if(selected===name) selected=null;
+  render();
+}
+function moveSelectedTo(groupIndex){
+  if(selected==null) return;
+  // remove from wherever it is
+  for(const g of state.current){ const i=g.indexOf(selected); if(i>=0) g.splice(i,1); }
+  state.current[groupIndex].push(selected);
+  selected=null; pruneEmpty(); render();
+}
+function moveSelectedToNew(){
+  if(selected==null) return;
+  for(const g of state.current){ const i=g.indexOf(selected); if(i>=0) g.splice(i,1); }
+  state.current.push([selected]);
+  selected=null; pruneEmpty(); render();
+}
+function ensureTray(name){
+  // put loose person into their own size-1 group if not present anywhere
+  const everywhere = state.current.flat();
+  if(!everywhere.includes(name)) state.current.push([name]);
+}
+function pruneEmpty(){ state.current = state.current.filter(g=>g.length>0); }
+
+function newEmptyGroup(){
+  if(!state.current) state.current=[];
+  state.current.push([]);
+  render();
+  toast("Empty group added — drop someone in");
+}
+function discardGroup(gi){
+  if(state.current && state.current[gi] && state.current[gi].length===0){
+    state.current.splice(gi,1); render();
+  }
+}
+
+/* in-app confirm dialog (native confirm() is blocked inside the artifact sandbox) */
+function confirmAction(msg, onYes){
+  const ov=document.createElement("div"); ov.className="overlay";
+  ov.innerHTML=`<div class="modal"><p>${esc(msg)}</p><div class="row">`+
+    `<button class="btn ghost sm" data-no>Cancel</button>`+
+    `<button class="btn sm" data-yes>Confirm</button></div></div>`;
+  document.body.appendChild(ov);
+  requestAnimationFrame(()=>ov.classList.add("show"));
+  const close=()=>{ ov.classList.remove("show"); setTimeout(()=>ov.remove(),160); };
+  ov.querySelector("[data-no]").onclick=close;
+  ov.querySelector("[data-yes]").onclick=()=>{ close(); onYes(); };
+  ov.onclick=e=>{ if(e.target===ov) close(); };
+}
+
+/* ---------------- round lifecycle ---------------- */
+function lockIn(){
+  if(!state.current) return;
+  const committed = state.current.filter(g=>g.length>=2);
+  if(committed.length===0){ toast("No pairs to lock in yet"); return; }
+  state.history.push(committed.map(g=>[...g]));
+  rebuildMet();
+  state.round++;
+  generate();
+  save(); render();
+  toast("Round locked. Everyone's met-history updated.");
+}
+function regen(){ generate(); render(); }
+function undo(){
+  if(state.history.length===0){ toast("Nothing to undo"); return; }
+  state.history.pop();
+  state.round = Math.max(1, state.round-1);
+  rebuildMet();
+  generate();
+  save(); render();
+  toast("Last round undone");
+}
+
+/* ---------------- roster ops ---------------- */
+function addPerson(name){
+  name=name.trim();
+  if(!name) return;
+  if(state.people[name]){ toast(name+" is already on the list"); return; }
+  state.people[name] = { present:true };
+  generate(); save(); render();
+  toast(name+" joined — they'll meet new people from here");
+}
+function toggleAway(name){
+  state.people[name].present = !state.people[name].present;
+  if(!state.people[name].present && state.current) removeFromCurrent(name);
+  generate(); save(); render();
+}
+function dropPerson(name){
+  delete state.people[name];
+  if(state.current) for(const g of state.current){const i=g.indexOf(name); if(i>=0) g.splice(i,1);}
+  pruneEmpty(); generate(); save(); render();
+}
+
+/* ---------------- render ---------------- */
+function render(){
+  const here = present().length;
+  // stats
+  document.getElementById("stats").style.display = "flex";
+  document.getElementById("s-here").textContent = here;
+  const totalPairs = here*(here-1)/2;
+  let conn=0;
+  const hereSet = present();
+  for(let i=0;i<hereSet.length;i++)
+    for(let j=i+1;j<hereSet.length;j++)
+      if(haveMet(hereSet[i],hereSet[j])) conn++;
+  document.getElementById("s-conn").textContent = conn;
+  document.getElementById("s-total").textContent = totalPairs;
+  document.getElementById("s-round").textContent = state.round;
+  document.getElementById("rno").textContent = "Round "+state.round;
+
+  // roster
+  const roster = document.getElementById("roster");
+  roster.innerHTML="";
+  Object.keys(state.people).sort().forEach(name=>{
+    const p = state.people[name];
+    const chip=document.createElement("span");
+    chip.className="chip"+(p.present?"":" away");
+    chip.innerHTML = `<span class="dot"></span><span>${esc(name)}</span>`+
+      `<span class="met">met ${metCount(name)}</span>`;
+    const t=document.createElement("button"); t.title=p.present?"Mark stepped out":"Bring back in";
+    t.textContent = p.present? "⏸" : "▶"; t.onclick=()=>toggleAway(name);
+    const d=document.createElement("button"); d.title="Remove from event"; d.textContent="×";
+    d.onclick=()=>confirmAction("Remove "+name+" from the event entirely?", ()=>dropPerson(name));
+    chip.appendChild(t); chip.appendChild(d);
+    roster.appendChild(chip);
+  });
+  // add-person inline
+  const addWrap=document.createElement("span"); addWrap.className="add-inline";
+  const inp=document.createElement("input"); inp.placeholder="add a name…";
+  inp.onkeydown=e=>{ if(e.key==="Enter"){ addPerson(inp.value); inp.value=""; } };
+  const ab=document.createElement("button"); ab.className="btn teal sm"; ab.textContent="Add";
+  ab.onclick=()=>{ addPerson(inp.value); inp.value=""; };
+  addWrap.appendChild(inp); addWrap.appendChild(ab); roster.appendChild(addWrap);
+
+  const awayCount = Object.values(state.people).filter(p=>!p.present).length;
+  document.getElementById("awaynote").textContent = awayCount? `· ${awayCount} stepped out`:"";
+
+  // grid
+  const grid=document.getElementById("grid");
+  grid.innerHTML="";
+  const groups = state.current || [];
+  if(here<2){
+    grid.innerHTML = `<div class="empty">Add at least two people who are present to make a round.</div>`;
+  } else {
+    groups.forEach((g,gi)=>{
+      const card=document.createElement("div");
+      if(g.length===0){
+        card.className="gcard empty-slot"+(selected!=null?" droppable":"");
+        card.innerHTML=`<div class="ghead"><span class="gnum">TABLE ${String(gi+1).padStart(2,"0")}</span>`+
+          `<button class="badge rep" data-discard title="Remove this empty group">discard</button></div>`+
+          `<div class="slot-hint">${selected!=null?("Tap to move "+esc(selected)+" here"):"Empty — pick someone up, then tap here"}</div>`;
+        card.querySelector("[data-discard]").onclick=(e)=>{e.stopPropagation();discardGroup(gi);};
+        if(selected!=null) card.onclick=()=>moveSelectedTo(gi);
+        grid.appendChild(card);
+        return;
+      }
+      const reps = repeatsIn(g);
+      card.className="gcard"+(g.length>=3?" trio":"")+(reps>0?" repeat":"");
+      let badge="";
+      if(g.length>=3) badge=`<span class="badge trio">group of ${g.length}</span>`;
+      if(reps>0) badge=`<span class="badge rep">repeat pair</span>`;
+      card.innerHTML=`<div class="ghead"><span class="gnum">TABLE ${String(gi+1).padStart(2,"0")}</span>${badge}</div>`;
+      const mem=document.createElement("div"); mem.className="members";
+      g.forEach(name=>{
+        const m=document.createElement("div");
+        m.className="member"+(selected===name?" selected":"");
+        m.innerHTML=`<span>${esc(name)}</span><span class="x">×</span>`;
+        m.querySelector("span:first-child").onclick=(e)=>{e.stopPropagation();pickUp(name);};
+        m.querySelector(".x").onclick=(e)=>{e.stopPropagation();removeFromCurrent(name);};
+        m.onclick=()=>pickUp(name);
+        mem.appendChild(m);
+      });
+      card.appendChild(mem);
+      // when something is picked up, whole card is a drop target
+      if(selected!=null && !g.includes(selected)){
+        card.classList.add("droppable");
+        card.style.cursor="copy";
+        card.onclick=()=>moveSelectedTo(gi);
+        card.title="Move "+selected+" here";
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  // tray / new-group drop when someone is picked up
+  const trayWrap=document.getElementById("tray-wrap");
+  trayWrap.innerHTML="";
+  if(selected!=null){
+    const d=document.createElement("div");
+    d.className="drop active";
+    d.textContent=`Drop ${selected} into a new group on their own`;
+    d.onclick=moveSelectedToNew;
+    trayWrap.appendChild(d);
+  }
+}
+function esc(s){ return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------------- toast ---------------- */
+let toastT;
+function toast(msg){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2200);
+}
+
+/* ---------------- boot ---------------- */
+function startEvent(){
+  const raw=document.getElementById("names").value;
+  const names=[...new Set(raw.split(/[\n,]/).map(s=>s.trim()).filter(Boolean))];
+  if(names.length<2){ toast("Enter at least two names"); return; }
+  state={people:{},history:[],current:null,round:1};
+  names.forEach(n=>state.people[n]={present:true});
+  rebuildMet(); generate();
+  document.getElementById("setup").style.display="none";
+  document.getElementById("live").style.display="block";
+  save(); render();
+}
+function resetEvent(){
+  confirmAction("Reset everything and start over? This clears all rounds and history.", ()=>{
+    state={people:{},history:[],current:null,round:1};
+    metSet=new Set(); selected=null;
+    if(canPersist){ try{ window.storage.delete(KEY); }catch(e){} }
+    document.getElementById("live").style.display="none";
+    document.getElementById("setup").style.display="block";
+    document.getElementById("names").value="";
+  });
+}
+
+document.getElementById("start").onclick=startEvent;
+document.getElementById("regen").onclick=regen;
+document.getElementById("next").onclick=lockIn;
+document.getElementById("undo").onclick=undo;
+document.getElementById("reset").onclick=resetEvent;
+document.getElementById("newgroup").onclick=newEmptyGroup;
+
+(async function init(){
+  const had = await load();
+  if(had && Object.keys(state.people).length){
+    rebuildMet();
+    if(!state.current) generate();
+    document.getElementById("setup").style.display="none";
+    document.getElementById("live").style.display="block";
+    render();
+    toast("Picked up where you left off");
+  } else {
+    setSaveNote(canPersist? "" : "open in Claude to autosave");
+  }
+})();
+</script>
+</body>
+</html>
